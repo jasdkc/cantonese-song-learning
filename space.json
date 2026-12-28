@@ -1,0 +1,8 @@
+{
+  "description": "A modular Cantonese/Hokkien song learning page with a song picker （敢愛敢做/皇后大道東/首都 in Cantonese with Jyutping + synthesized slow-read; 火車 in Hokkien with Tai-lo romanization + slowed original playback), tap-any-line singalong, per-song progress and local audio caching; new songs are added as config modules.",
+  "entry": "client/dist/index.html",
+  "name": "敢爱敢做粤语学习",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "gan-ai-gan-zuo-yue-yu-xue-xi"
+}

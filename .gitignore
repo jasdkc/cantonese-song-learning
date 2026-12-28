@@ -1,0 +1,17 @@
+# 音频为自购版权文件 / 预生成慢读，不入仓库，本地自行放置（见 README）
+client/src/assets/
+*.mp3
+*.m4a
+*.wav
+*.ogg
+
+# 构建产物与依赖
+node_modules/
+client/dist/
+server/dist/
+*.tsbuildinfo
+app.db
+app.db-shm
+app.db-wal
+icon.webp
+.xmds-icon
