@@ -5,14 +5,21 @@
 点右侧「读音/慢放」区听慢读；可单句循环、段落定位、标记「已会」进度，
 进页面后台缓存音频到本地。
 
-当前歌单：
+当前歌单（共 11 首：9 首粤语 + 2 首闽南语）：
 
 | 歌曲 | 语言 | 拼音 | 慢读方式 |
 | --- | --- | --- | --- |
 | 敢愛敢做（林子祥） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
-| 皇后大道東（罗大佑） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
-| 首都（罗大佑） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
-| 火車（罗大佑） | 闽南语（台语） | 台罗拼音 | 原唱该句降速慢放（无可靠闽南语 TTS） |
+| 皇后大道東（羅大佑 · 蔣志光） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 首都（羅大佑） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 火車（羅大佑） | 闽南语（台语） | 台罗拼音 | 原唱该句降速慢放（无可靠闽南语 TTS） |
+| 真的愛妳（Beyond） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 月半小夜曲（李克勤） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 一生所愛（盧冠廷 · 莫文蔚） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 無賴（鄭中基） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 無條件（陳奕迅） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 我們的天空（黃藝明） | 粤语 | 粤拼 | 预生成香港粤语合成慢读 |
+| 浪子回頭（茄子蛋） | 闽南语（台语） | 台罗拼音 | 原唱该句降速慢放（无可靠闽南语 TTS） |
 
 ## 文档索引
 
@@ -44,12 +51,25 @@
 - `client/src/assets/huanghou-dadao-dong.mp3` — 《皇后大道東》原唱
 - `client/src/assets/shou-du.mp3` — 《首都》原唱
 - `client/src/assets/huo-che.mp3` — 《火車》原唱
+- `client/src/assets/zhen-de-ai-ni.mp3` — 《真的愛妳》原唱
+- `client/src/assets/yue-ban-xiao-ye-qu.mp3` — 《月半小夜曲》原唱
+- `client/src/assets/yi-sheng-suo-ai.mp3` — 《一生所愛》原唱
+- `client/src/assets/wu-lai.mp3` — 《無賴》原唱
+- `client/src/assets/wu-tiao-jian.mp3` — 《無條件》原唱
+- `client/src/assets/wo-men-de-tian-kong.mp3` — 《我們的天空》原唱
+- `client/src/assets/lang-zi-hui-tou.mp3` — 《浪子回頭》原唱
 
-粤语慢读（每句一个 mp3，文件名与歌词 phrase id 对应）：
+粤语慢读（每句一个 mp3，文件名与歌词 phrase id 对应，共 216 句）：
 
 - `client/src/assets/tts/` — 《敢愛敢做》35 句（a1–a7、b1–b6、c1–c9、d1–d8、e1–e5）
 - `client/src/assets/tts-huanghou/` — 《皇后大道東》26 句（a1–a8、b1–b6、c1–c4、d1–d2、e1–e6）
 - `client/src/assets/tts-shoudu/` — 《首都》29 句（a1–a4、b1–b8、c0–c6、d1–d8、i1–i2）
+- `client/src/assets/tts-zhen-de-ai-ni/` — 《真的愛妳》17 句（a1–a6、b1–b2、c1–c6、d1–d3）
+- `client/src/assets/tts-yue-ban-xiao-ye-qu/` — 《月半小夜曲》14 句（a1–a8、b1–b2、c1–c4）
+- `client/src/assets/tts-yi-sheng-suo-ai/` — 《一生所愛》12 句（a1–a4、b1–b4、c1–c4）
+- `client/src/assets/tts-wu-lai/` — 《無賴》29 句（a1–a8、b1–b4、c1–c8、d1–d5、e1–e4）
+- `client/src/assets/tts-wu-tiao-jian/` — 《無條件》33 句（a1–a7、b1–b7、c1–c5、d1–d7、e1–e7）
+- `client/src/assets/tts-wo-men-de-tian-kong/` — 《我們的天空》21 句（a1–a8、b1–b4、c1–c6、d1–d3）
 
 慢读可用 Edge TTS 香港粤语语音（如 `zh-HK-HiuGaaiNeural`）逐句重新生成；
 不要用设备端 speechSynthesis——没有粤语语音包的设备会回退成普通话。

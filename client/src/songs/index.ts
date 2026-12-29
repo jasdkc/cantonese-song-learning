@@ -7,7 +7,14 @@
 import { ganAiGanZuo } from "./gan-ai-gan-zuo";
 import { huanghouDadaoDong } from "./huanghou-dadao-dong";
 import { huoChe } from "./huo-che";
+import { langZiHuiTou } from "./lang-zi-hui-tou";
 import { shouDu } from "./shou-du";
+import { woMenDeTianKong } from "./wo-men-de-tian-kong";
+import { wuLai } from "./wu-lai";
+import { wuTiaoJian } from "./wu-tiao-jian";
+import { yiShengSuoAi } from "./yi-sheng-suo-ai";
+import { yueBanXiaoYeQu } from "./yue-ban-xiao-ye-qu";
+import { zhenDeAiNi } from "./zhen-de-ai-ni";
 import type { SongConfig } from "./types";
 
 export const SONGS: SongConfig[] = [
@@ -15,6 +22,13 @@ export const SONGS: SongConfig[] = [
   huanghouDadaoDong,
   huoChe,
   shouDu,
+  zhenDeAiNi,
+  yueBanXiaoYeQu,
+  yiShengSuoAi,
+  wuLai,
+  wuTiaoJian,
+  woMenDeTianKong,
+  langZiHuiTou,
 ];
 
 export type {
