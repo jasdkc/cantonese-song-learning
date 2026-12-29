@@ -46,3 +46,18 @@
 - 交接后以本仓库为准；Muse 内部版页面不再自动同步。
 - 按 Jason 指示修订交接文档表述（HANDOFF.md、AGENTS.md、README.md、
   本文件），音频仅保留文件放置路径等技术说明，推送到仓库 main。
+
+## 2026-12-29 协作开发模式协议建立（Muse）
+
+- Jason 定下协作开发模式，适用于全部项目（大湾区
+  GreaterBayAreaMetro、粤语学习 cantonese-jyutping-learning、
+  粤语歌曲学习 cantonese-song-learning 等）：多个 Agent
+  （Muse、Antigravity 等）协作同一仓库，每个 Agent 干完活
+  留下记录，让下一个 Agent 随时知道已干什么、还需干什么。
+- 本轮：`AGENTS.md` 增加「协作开发模式」一节（开工前读
+  AGENTS/AGENT_WORKLOG/HANDOFF 并同步代码、先看待办、
+  每轮追加工作日志含决策/验证/提交号/遗留待办、待办状态
+  写明确、交接更新 HANDOFF、提交规范不强推）；本条为协议
+  建立记录。三个仓库同步写入并推送。
+- 验证：推送后回读远端 AGENTS.md 确认协议段落存在。
+- 遗留/下一步：无新增待办；后续每个 Agent 按此协议留痕。
