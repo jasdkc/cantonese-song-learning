@@ -6,8 +6,8 @@
 
 - Jason 提出学粤语歌曲，从《敢爱敢做》开始：逐句歌词+粤拼、
   点歌词粤语发音、点原唱片段播放。初版用 B 站官方播放器嵌入按秒定位
-  （未抽取缓存音频）；Jason 随后上传自购版权本地音频，改本地音频打包，
-  页面保持私有、仅自用。35 句，时间戳与音频 296.17 秒对齐。
+  （未抽取缓存音频）；Jason 随后上传本地音频，改本地音频打包。
+  35 句，时间戳与音频 296.17 秒对齐。
 - **翻车**：初版慢读用设备 speechSynthesis，Jason 手机无粤语语音包回退
   普通话，被实听指出。修复：35 句改 Edge TTS `zh-HK-HiuMaanNeural`
   预生成打包，源码移除 speechSynthesis。定下红线（见 HANDOFF.md）。
@@ -31,7 +31,7 @@
   开头结尾合唱原唱普通话，页面注明慢读给粤语读法。
 - 选歌 UI 重做：歌曲变多后芯片排不合适，改顶部紧凑入口+列表面板
   （搜索、按语言筛选、已会进度），由注册表自动生成。
-- 存档到 GitHub 私有仓库 jasdkc/cantonese-song-learning：
+- 存档到 GitHub 仓库 jasdkc/cantonese-song-learning：
   Muse GitHub App 无建仓权限，Jason 登录后经网页建仓，
   36 个代码文件 push 到 main；音频 94 个文件不进仓库，
   README 写放置路径，.gitignore 忽略音频。
@@ -44,3 +44,5 @@
 - 新增 `HANDOFF.md`（背景、现状、红线、待验收、回报格式）、
   本文件，`AGENTS.md` 改为仓库规则，README 加文档索引，推送到仓库 main。
 - 交接后以本仓库为准；Muse 内部版页面不再自动同步。
+- 按 Jason 指示修订交接文档表述（HANDOFF.md、AGENTS.md、README.md、
+  本文件），音频仅保留文件放置路径等技术说明，推送到仓库 main。
