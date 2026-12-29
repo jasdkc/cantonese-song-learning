@@ -2,7 +2,7 @@
 // 与一份 SongConfig 组装起来，并接上「已会」进度存储。
 // 进度键按 `<songId>:<phraseId>` 命名空间隔离，多首歌互不干扰。
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 import { api } from "../api";
@@ -11,7 +11,13 @@ import { LyricsList } from "./LyricsList";
 import { PlayerBar } from "./PlayerBar";
 import { useSongPlayer, type LineFocusReason } from "./useSongPlayer";
 
-export function SongLearner({ song }: { song: SongConfig }) {
+export function SongLearner({
+  song,
+  topBar,
+}: {
+  song: SongConfig;
+  topBar?: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const progress = useQuery({
     queryKey: ["progress"],
@@ -78,6 +84,7 @@ export function SongLearner({ song }: { song: SongConfig }) {
       <PlayerBar
         song={song}
         player={player}
+        topBar={topBar}
         showRomanization={showRomanization}
         onShowRomanizationChange={setShowRomanization}
         followScroll={followScroll}
@@ -141,7 +148,7 @@ export function SongLearner({ song }: { song: SongConfig }) {
 
           <nav
             aria-label="段落快速定位"
-            className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5"
+            className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5"
           >
             {song.sections.map((section) => {
               const start = sectionStartTime(section.id);

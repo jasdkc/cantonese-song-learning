@@ -3,13 +3,15 @@
 // 拼音开关、慢读/慢放语速、高亮微调）收进「更多」折叠区，默认不占高度，
 // 让歌词列表占屏幕绝大部分。与具体歌曲解耦，只依赖 useSongPlayer。
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { fmtTime, type SongConfig } from "../songs";
 import type { SongPlayer } from "./useSongPlayer";
 
 interface PlayerBarProps {
   song: SongConfig;
   player: SongPlayer;
+  /** 可选顶部槽位（如吸顶换歌条），由外层注入以保持播放器与歌单解耦。 */
+  topBar?: ReactNode;
   showRomanization: boolean;
   onShowRomanizationChange: (show: boolean) => void;
   followScroll: boolean;
@@ -19,6 +21,7 @@ interface PlayerBarProps {
 export function PlayerBar({
   song,
   player,
+  topBar,
   showRomanization,
   onShowRomanizationChange,
   followScroll,
@@ -90,6 +93,7 @@ export function PlayerBar({
       />
       {/* 慢读常驻元素：不要改回每次点击新建游离 Audio，桌面端会无声 */}
       <audio ref={player.ttsRef} preload="auto" {...player.ttsHandlers} />
+      {topBar}
       <div className="mx-auto max-w-3xl px-3">
         {/* 紧凑主栏：一行控制 + 一行状态 */}
         <div className="flex items-center gap-1.5 pt-1.5">
