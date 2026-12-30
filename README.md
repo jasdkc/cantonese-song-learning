@@ -88,3 +88,5 @@ bun run typecheck
 
 脱离 Muse 运行时单独部署需要自行替换 space-sdk 的服务端/存储层；
 前端播放器与歌曲配置本身是标准 React + TypeScript，可独立移植。
+
+姊妹站：[粤语拼音发音教学](https://jasdkc.github.io/cantonese-jyutping-learning/)（先学粤拼拼读再跟唱），站内歌单面板与顶栏有互链。

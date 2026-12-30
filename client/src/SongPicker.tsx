@@ -468,6 +468,20 @@ export function SongLibraryPanel({
           </button>
         </div>
       )}
+
+      {/* 姊妹站引流：粤语拼音发音教学 */}
+      <a
+        href="https://jasdkc.github.io/cantonese-jyutping-learning/"
+        title="去「粤语拼音发音教学」先学粤拼拼读"
+        className="block border-t border-[var(--border)] px-3 py-2.5 text-center text-sm"
+      >
+        <span className="font-semibold text-[var(--accent)]">
+          📖 粤语拼音发音教学 →
+        </span>
+        <span className="mt-0.5 block text-xs text-[var(--dim)]">
+          看不懂粤拼？先学拼读再跟唱
+        </span>
+      </a>
     </div>
   );
 }
@@ -571,6 +585,14 @@ export function SongTopBar({
         >
           ›
         </button>
+        <a
+          href="https://jasdkc.github.io/cantonese-jyutping-learning/"
+          title="去「粤语拼音发音教学」先学粤拼拼读"
+          aria-label="粤语拼音发音教学"
+          className="flex h-8 min-h-0 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--accent)]"
+        >
+          粤拼↗
+        </a>
       </div>
     </div>
   );
