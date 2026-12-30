@@ -447,41 +447,51 @@ export function SongLibraryPanel({
         )}
       </div>
 
-      {/* 底部快速切歌条 */}
-      {songs.length > 1 && (
-        <div className="flex items-center gap-2 border-t border-[var(--border)] p-2">
-          <button
-            type="button"
-            onClick={() => goNeighbor(-1)}
-            aria-label="上一首歌"
-            className="min-h-0 flex-1 rounded-xl bg-[var(--surface2)] py-1.5 text-xs font-medium hover:opacity-85"
+      {/* 底部快速切歌条 + 姊妹站入口 */}
+      <div className="space-y-1.5 border-t border-[var(--border)] p-2">
+        {songs.length > 1 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => goNeighbor(-1)}
+              aria-label="上一首歌"
+              className="min-h-0 flex-1 rounded-xl bg-[var(--surface2)] py-1.5 text-xs font-medium hover:opacity-85"
+            >
+              ← 上一首
+            </button>
+            <button
+              type="button"
+              onClick={() => goNeighbor(1)}
+              aria-label="下一首歌"
+              className="min-h-0 flex-1 rounded-xl bg-[var(--surface2)] py-1.5 text-xs font-medium hover:opacity-85"
+            >
+              下一首 →
+            </button>
+          </div>
+        )}
+        <a
+          href="https://jasdkc.github.io/cantonese-jyutping-learning/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="新标签页打开「粤语拼音发音教学」"
+          className="flex items-center justify-between gap-2 rounded-xl bg-[var(--accent-soft)]/70 px-3 py-2 text-left transition-colors hover:bg-[var(--accent-soft)]"
+        >
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-semibold text-[var(--accent)]">
+              📖 粤语拼音发音教学
+            </span>
+            <span className="block truncate text-[11px] text-[var(--dim)]">
+              声母 · 韵母 · 六声调速查
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className="shrink-0 text-xs font-medium text-[var(--accent)]"
           >
-            ← 上一首
-          </button>
-          <button
-            type="button"
-            onClick={() => goNeighbor(1)}
-            aria-label="下一首歌"
-            className="min-h-0 flex-1 rounded-xl bg-[var(--surface2)] py-1.5 text-xs font-medium hover:opacity-85"
-          >
-            下一首 →
-          </button>
-        </div>
-      )}
-
-      {/* 姊妹站引流：粤语拼音发音教学 */}
-      <a
-        href="https://jasdkc.github.io/cantonese-jyutping-learning/"
-        title="去「粤语拼音发音教学」先学粤拼拼读"
-        className="block border-t border-[var(--border)] px-3 py-2.5 text-center text-sm"
-      >
-        <span className="font-semibold text-[var(--accent)]">
-          📖 粤语拼音发音教学 →
-        </span>
-        <span className="mt-0.5 block text-xs text-[var(--dim)]">
-          看不懂粤拼？先学拼读再跟唱
-        </span>
-      </a>
+            ↗
+          </span>
+        </a>
+      </div>
     </div>
   );
 }
@@ -585,14 +595,6 @@ export function SongTopBar({
         >
           ›
         </button>
-        <a
-          href="https://jasdkc.github.io/cantonese-jyutping-learning/"
-          title="去「粤语拼音发音教学」先学粤拼拼读"
-          aria-label="粤语拼音发音教学"
-          className="flex h-8 min-h-0 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--accent)]"
-        >
-          粤拼↗
-        </a>
       </div>
     </div>
   );

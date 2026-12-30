@@ -11,12 +11,22 @@ import { LyricsList } from "./LyricsList";
 import { PlayerBar } from "./PlayerBar";
 import { useSongPlayer, type LineFocusReason } from "./useSongPlayer";
 
+export interface RomanizationLink {
+  label: string;
+  url: string;
+  title?: string;
+  guidePrompt?: string;
+  guideLinkLabel?: string;
+}
+
 export function SongLearner({
   song,
   topBar,
+  romanizationLink,
 }: {
   song: SongConfig;
   topBar?: ReactNode;
+  romanizationLink?: RomanizationLink;
 }) {
   const queryClient = useQueryClient();
   const progress = useQuery({
@@ -109,11 +119,22 @@ export function SongLearner({
             <span className="rounded-full bg-[var(--surface2)] px-2 py-0.5 text-xs font-medium">
               {song.languageLabel} · {song.romanizationLabel}
             </span>
+            {romanizationLink && (
+              <a
+                href={romanizationLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={romanizationLink.title}
+                className="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent)] transition-opacity hover:opacity-80"
+              >
+                {romanizationLink.label} ↗
+              </a>
+            )}
           </div>
           <p className="mt-0.5 text-xs text-[var(--dim)]">
             {song.slowMode === "original-slow"
-              ? `点歌词 = 原唱跳到这句跟唱；点右侧「慢放」= 原唱这一句降速播放（没有可靠的${song.languageLabel}合成语音，不用普通话/粤语冒充）；时间戳下的小圈打勾 = 已会（重复句一次全算）。`
-              : `点歌词 = 原唱跳到这句跟唱；点右侧「读音」= ${song.languageLabel}慢读；时间戳下的小圈打勾 = 已会（重复句一次全算）。`}
+              ? `点歌词 = 原唱跟唱；顶部 🐢 = 连续慢放；右侧「慢放」= 单句降速听原唱（没有可靠的${song.languageLabel}合成语音，不用普通话/粤语冒充）；小圈打勾 = 已会。`
+              : `点歌词 = 原唱跟唱；顶部 🔊 = ${song.languageLabel}连续慢读；右侧「读音」= 单句慢读；小圈打勾 = 已会（重复句一次全算）。`}
           </p>
 
           <div className="mt-2 flex items-center gap-2">
@@ -152,7 +173,10 @@ export function SongLearner({
           >
             {song.sections.map((section) => {
               const start = sectionStartTime(section.id);
+              const isSpeakingSection =
+                player.speakingLine?.sectionId === section.id;
               const isActiveSection =
+                !player.speakingLine &&
                 player.activeLine?.sectionId === section.id;
               return (
                 <button
@@ -161,9 +185,11 @@ export function SongLearner({
                   onClick={() => player.playFromSection(section.id)}
                   aria-label={`跳到${section.title}跟唱`}
                   className={`shrink-0 whitespace-nowrap rounded-full px-3 text-sm ${
-                    isActiveSection
-                      ? "bg-[var(--accent)] font-medium text-[var(--on-accent)]"
-                      : "bg-[var(--surface)]"
+                    isSpeakingSection
+                      ? "bg-[var(--green)] font-medium text-[var(--on-green)]"
+                      : isActiveSection
+                        ? "bg-[var(--accent)] font-medium text-[var(--on-accent)]"
+                        : "bg-[var(--surface)]"
                   }`}
                 >
                   {section.title}
@@ -183,6 +209,7 @@ export function SongLearner({
           flat={player.flat}
           activeIndex={player.activeIndex}
           speakingLineIndex={player.speakingLineIndex}
+          isContinuousSession={player.isContinuousSession}
           masteredPhraseIds={masteredPhraseIds}
           showRomanization={showRomanization}
           registerRow={registerRow}
@@ -205,6 +232,19 @@ export function SongLearner({
               {song.guide.lines.map((line) => (
                 <p key={line}>{line}</p>
               ))}
+              {romanizationLink && (
+                <p className="pt-1 text-xs text-[var(--dim)]">
+                  {romanizationLink.guidePrompt ?? "想系统学发音规则？"}
+                  <a
+                    href={romanizationLink.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-1 font-medium text-[var(--accent)] underline underline-offset-2"
+                  >
+                    {romanizationLink.guideLinkLabel ?? romanizationLink.label} ↗
+                  </a>
+                </p>
+              )}
             </div>
           </details>
         )}

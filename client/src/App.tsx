@@ -9,8 +9,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SONGS } from "./songs";
-import { SongLearner } from "./player/SongLearner";
+import { SongLearner, type RomanizationLink } from "./player/SongLearner";
 import { SongDrawer, SongLibraryPanel, SongTopBar } from "./SongPicker";
+
+const JYUTPING_ROMANIZATION_LINK: RomanizationLink = {
+  label: "学粤拼",
+  url: "https://jasdkc.github.io/cantonese-jyutping-learning/",
+  title: "新标签页打开「粤语拼音发音教学」",
+  guidePrompt: "想系统学粤拼声母、韵母和六声调？",
+  guideLinkLabel: "粤语拼音发音教学",
+};
 import {
   getInitialSongId,
   pushRecentSong,
@@ -200,7 +208,16 @@ export function App() {
       )}
 
       <div className="min-w-0 flex-1">
-        <SongLearner key={song.id} song={song} topBar={topBar} />
+        <SongLearner
+          key={song.id}
+          song={song}
+          topBar={topBar}
+          romanizationLink={
+            song.language === "cantonese"
+              ? JYUTPING_ROMANIZATION_LINK
+              : undefined
+          }
+        />
       </div>
     </div>
   );

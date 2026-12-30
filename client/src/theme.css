@@ -30,6 +30,7 @@
   --accent-soft: #fdf0d3;
   --green: #0c7a55;
   --green-soft: #d9f2e7;
+  --on-green: #ffffff;
   --red: #c93a3a;
   --on-accent: #ffffff;
   --radius: 14px;
@@ -52,6 +53,7 @@
     --accent-soft: #2c2410;
     --green: #34d399;
     --green-soft: #0f2b21;
+    --on-green: #052e16;
     --red: #f87171;
     --on-accent: #1a1206;
   }

@@ -5,7 +5,7 @@
 
 import { useState, type ReactNode } from "react";
 import { fmtTime, type SongConfig } from "../songs";
-import type { SongPlayer } from "./useSongPlayer";
+import { SPEAK_PAUSE_OPTIONS, type SongPlayer } from "./useSongPlayer";
 
 interface PlayerBarProps {
   song: SongConfig;
@@ -30,11 +30,13 @@ export function PlayerBar({
   const [expanded, setExpanded] = useState(false);
   const {
     flat,
-    isPlaying,
+    isSingalongPlaying,
     currentTime,
     duration,
     activeLine,
-    speakingPhraseId,
+    speakingLine,
+    isContinuousSession,
+    canSpeak,
     speakError,
     cache,
     loopLine,
@@ -42,26 +44,25 @@ export function PlayerBar({
   } = player;
 
   const firstLineStart = flat[0]?.start ?? 0;
-  const slowWord = song.slowMode === "original-slow" ? "慢放" : "读音";
+  const isOriginalSlow = song.slowMode === "original-slow";
+  const slowWord = isOriginalSlow ? "慢放" : "读音";
+  const continuousWord = isOriginalSlow ? "连慢放" : "连读";
+  const slowIcon = isOriginalSlow ? "🐢" : "🔊";
+  const isSpeaking = speakingLine !== null;
+
   const status = speakError
     ? speakError
-    : speakingPhraseId
-      ? song.slowMode === "original-slow"
-        ? player.continuousSpeak
-          ? "原唱连续慢放中…点正在慢放的句子停止"
-          : "原唱慢放中…点歌词回到原速跟唱"
-        : player.continuousSpeak
-          ? `${song.languageLabel}连续读音中…点正在读的句子停止`
-          : `${song.languageLabel}读音中…点歌词回到原唱跟唱`
+    : speakingLine
+      ? isContinuousSession
+        ? `${slowIcon} ${continuousWord} ${speakingLine.index + 1}/${flat.length} · ${speakingLine.phrase.text}`
+        : `${slowIcon} ${slowWord} · ${speakingLine.phrase.text}`
       : activeLine
         ? `♪ ${activeLine.sectionTitle} · ${activeLine.phrase.text}`
-        : isPlaying && currentTime < firstLineStart
+        : isSingalongPlaying && currentTime < firstLineStart
           ? "前奏中…点任意一句歌词直接跳过去"
-          : isPlaying
+          : isSingalongPlaying
             ? "间奏中…"
-            : `点歌词跟唱，点右侧「${slowWord}」${
-                song.slowMode === "original-slow" ? "降速听原唱" : "听发音"
-              }`;
+            : `点歌词跟唱 · 顶部${slowIcon}${continuousWord} · 右侧「${slowWord}」单句`;
 
   // 本地缓存进度：读音全部缓存完可离线点读；失败给出重试入口，
   // 失败期间点读自动降级走网络直链，不会没声。
@@ -99,31 +100,57 @@ export function PlayerBar({
       <audio ref={player.ttsRef} preload="auto" {...player.ttsHandlers} />
       {topBar}
       <div className="mx-auto max-w-3xl px-3">
-        {/* 紧凑主栏：一行控制 + 一行状态 */}
-        <div className="flex items-center gap-1.5 pt-1.5">
+        {/* 紧凑主栏：一行控制（上一句 / 原唱 / 连读 / 下一句 / 进度条 / 更多）+ 一行状态 */}
+        <div className="flex items-center gap-1 pt-1.5 sm:gap-1.5">
           <button
             type="button"
             onClick={player.playPrevLine}
             disabled={!player.hasPrev}
-            aria-label="上一句"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-base disabled:opacity-40"
+            aria-label={isSpeaking ? `上一句${slowWord}` : "上一句"}
+            title={isSpeaking ? `上一句${slowWord}` : "上一句"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-sm disabled:opacity-40 sm:h-10 sm:w-10 sm:text-base"
           >
             ⏮
           </button>
           <button
             type="button"
             onClick={player.togglePlay}
-            aria-label={isPlaying ? "暂停原唱" : "播放原唱"}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-base text-[var(--on-accent)]"
+            aria-label={isSingalongPlaying ? "暂停原唱" : "播放原唱"}
+            title={isSingalongPlaying ? "暂停原唱" : "播放原唱跟唱"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm text-[var(--on-accent)] sm:h-10 sm:w-10 sm:text-base"
           >
-            {isPlaying ? "⏸" : "▶"}
+            {isSingalongPlaying ? "⏸" : "▶"}
+          </button>
+          <button
+            type="button"
+            onClick={player.toggleContinuousSpeak}
+            disabled={!canSpeak}
+            aria-label={
+              isSpeaking
+                ? `停止${isContinuousSession ? continuousWord : slowWord}`
+                : `连续${slowWord}`
+            }
+            aria-pressed={isSpeaking}
+            title={
+              isSpeaking
+                ? `停止${slowWord}`
+                : `连续${slowWord}（从当前句逐句往下）`
+            }
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm transition-colors disabled:opacity-40 sm:h-10 sm:w-10 sm:text-base ${
+              isSpeaking
+                ? "bg-[var(--green)] text-[var(--on-green)]"
+                : "bg-[var(--green-soft)] text-[var(--green)] ring-1 ring-inset ring-[var(--green)]/25"
+            }`}
+          >
+            {isSpeaking ? "⏸" : slowIcon}
           </button>
           <button
             type="button"
             onClick={player.playNextLine}
             disabled={!player.hasNext}
-            aria-label="下一句"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-base disabled:opacity-40"
+            aria-label={isSpeaking ? `下一句${slowWord}` : "下一句"}
+            title={isSpeaking ? `下一句${slowWord}` : "下一句"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-sm disabled:opacity-40 sm:h-10 sm:w-10 sm:text-base"
           >
             ⏭
           </button>
@@ -137,7 +164,7 @@ export function PlayerBar({
             onChange={(e) => player.seekTo(Number(e.target.value))}
             className="min-w-0 flex-1 accent-[var(--accent)]"
           />
-          <span className="jyutping-font shrink-0 text-xs text-[var(--dim)]">
+          <span className="jyutping-font shrink-0 text-[11px] tabular-nums text-[var(--dim)] sm:text-xs">
             {fmtTime(currentTime)}/{fmtTime(duration)}
           </span>
           <button
@@ -145,14 +172,18 @@ export function PlayerBar({
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-label={expanded ? "收起更多控制" : "展开更多控制"}
-            className="shrink-0 rounded-full bg-[var(--surface)] px-3 text-sm"
+            className="shrink-0 rounded-full bg-[var(--surface)] px-2.5 text-xs sm:px-3 sm:text-sm"
           >
             更多 {expanded ? "▴" : "▾"}
           </button>
         </div>
         <p
           className={`lyric-font truncate text-center text-xs ${
-            speakError ? "font-medium text-[var(--red)]" : "text-[var(--dim)]"
+            speakError
+              ? "font-medium text-[var(--red)]"
+              : isSpeaking
+                ? "font-medium text-[var(--green)]"
+                : "text-[var(--dim)]"
           }`}
           role={speakError ? "alert" : undefined}
         >
@@ -184,9 +215,10 @@ export function PlayerBar({
             <button
               type="button"
               onClick={player.startContinuousSpeak}
-              className="rounded-full bg-[var(--green)] px-4 font-medium text-white"
+              disabled={!canSpeak}
+              className="rounded-full bg-[var(--green)] px-4 font-medium text-[var(--on-green)] disabled:opacity-40"
             >
-              ▶ 从第一句连{slowWord}
+              {slowIcon} 从第一句{continuousWord}
             </button>
             <button
               type="button"
@@ -209,9 +241,24 @@ export function PlayerBar({
                 type="checkbox"
                 checked={player.continuousSpeak}
                 onChange={(e) => player.setContinuousSpeak(e.target.checked)}
-                className="h-5 w-5 accent-[var(--accent)]"
+                className="h-5 w-5 accent-[var(--green)]"
               />
-              连续{slowWord}
+              点{slowWord}自动连播
+            </label>
+            <label className={chipClass}>
+              {continuousWord}停顿
+              <select
+                aria-label={`${continuousWord}句间停顿`}
+                value={player.speakPauseMs}
+                onChange={(e) => player.setSpeakPauseMs(Number(e.target.value))}
+                className="bg-transparent"
+              >
+                {SPEAK_PAUSE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className={chipClass}>
               <input

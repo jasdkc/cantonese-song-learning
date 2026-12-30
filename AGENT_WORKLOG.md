@@ -131,3 +131,28 @@
 - **验证结果**：三个改动文件经 Bun Transpiler 解析通过；全量 typecheck 仍因本机 `@hatch/space-sdk` tarball 完整性校验失败无法跑（既有环境问题）。线上实测见回报（开启连读点第一句读音，确认自动推进到下一句）。
 - **提交号**：`main` 见本条所在提交；`gh-pages` 注入提交见回报。
 - **遗留/待办**：下次完整构建时确认源码版连读开关/按钮渲染与推进正常（届时注入 pill 消失属预期）；待 Jason 实听验收连读停顿与滚动跟随是否顺手。
+
+
+## 2026-12-30 重构连续读音/连续慢放与粤拼姊妹站入口，清理线上注入（Antigravity）
+
+- **背景**：Jason 反馈 Muse 刚上的两个功能（粤拼姊妹站引流 + 连续读音）体验极差，要求彻底收拾重构。开工前同步 `origin/main`（`561e218..e6bdd89`）并核查线上 `gh-pages` `index.html`，定位出全部问题：
+  1. 线上 `gh-pages` `index.html` 直接注入了右下角固定悬浮胶囊（`#cross-promo`：`📖 学粤拼` + `🔁 连读`）和 MutationObserver 模拟点击脚本，直接遮挡每句歌词右侧的绿色「读音/慢放」按钮且与播放器状态脱节。
+  2. 源码版粤拼引流在 `SongTopBar` 硬塞「粤拼↗」挤压手机端 390px 顶栏，侧边栏底部样式生硬，且同标签页跳转会清空已缓存的整首音频内存 blob；同时未在粤语歌「粤语 · 粤拼」及粤拼速览等真正需要的位置提供情境入口。
+  3. 源码版连续读音把所有入口藏进折叠的「更多」里；播放中顶部 `⏮/▶/⏭` 与连读完全割裂（按上下句/播放会误切原唱）；存在 3 个状态机 Bug：句间停顿期间点当前句无法停止反而重播、`activeIndex` 被连读污染导致左右同时亮金/绿高亮、闽南语原唱慢放期间金色播放键误显 `⏸` 且按金色键无法顺滑切回 1x 跟唱。
+- **本轮改动**：
+  - `client/src/player/useSongPlayer.ts`：重构慢读会话状态机（分离 `isContinuousSession` 与卡片点击偏好 `continuousSpeak`，并兼容迁移旧键 `song-continuous-speak`）；新增一键启停 `toggleContinuousSpeak`（从当前句或首句开始连读，再次点击立即停）与句间停顿时长 `speakPauseMs`（`0.35s 紧凑` / `0.8s 自然` / `1.5s 跟读留空`，持久化到 `localStorage`）；修复句间停顿点同一句误重播、取消连读开关卡在停顿期残留高亮、连读污染 `activeIndex`、闽南语 `original-slow` 与 `isSingalongPlaying` 冲突、点金色 `▶` 无缝切回 1x 原唱、以及尾句触发 `onEnded` 残留降速等全部边界问题；慢读期间 `⏮/⏭` 自动切换上一句/下一句可读句。
+  - `client/src/player/PlayerBar.tsx`：主控栏紧凑加入绿色一键连读/连慢放按钮（`🔊` / `🐢` ↔ 实心绿 `⏸`），零额外垂直高度、适配 390px 窄屏；金色按钮严格反映原唱跟唱状态；状态栏精准显示绿色句序进度（如 `🔊 连读 3/42 · ...` / `🐢 连慢放 3/35 · ...`）；「更多」区优化文案（`从第一句连读`、`点读音自动连播`、`连读停顿`）。
+  - `client/src/player/LyricsList.tsx` & `client/src/player/SongLearner.tsx` & `client/src/theme.css`：统一「金色 = 原唱跟唱 / 绿色 = 慢读或慢放」视觉语言，新增 `--on-green` 改善深色模式对比度；`SongLearner` 通过通用可选 `romanizationLink` prop 保持 `player/` 与具体语言/站点解耦，在拼音标签旁与速览折叠区内呈现情境入口。
+  - `client/src/SongPicker.tsx` & `client/src/App.tsx`：移除挤占手机顶栏的「粤拼↗」；歌单面板底部改为整洁卡片「📖 粤语拼音发音教学（声母 · 韵母 · 六声调速查）↗」；仅在粤语歌向 `SongLearner` 传入 `romanizationLink`（闽南语歌不误展示粤拼入口）；全部姊妹站链接改为新标签页打开以保留已缓存音频与播放位置。
+  - `HANDOFF.md`：更新交互说明、新增禁止向 `gh-pages` 注入悬浮 DOM 的红线说明，并更新待 Jason 验收清单。
+- **验证结果**：
+  - `client/src` 全量严格 TypeScript 类型检查（`tsc --noEmit`）：0 错误。
+  - Vitest + React 19 + happy-dom 交互状态机集成测试 3/3 全通过：覆盖粤拼跨站入口位置与闽南语隐藏、粤语连读启停/自动推进/上下句联动/停顿间隙停止/单句模式/1.5s 跟读留空/关开关防卡死/从当前跟唱句续连读、以及闽南语连慢放 0.65x 推进/金色键保持 `▶` 并切回 1x/尾句 `ended` 恢复原速；并据此修正了初版「连读音」文案为更自然的「连读」。
+  - Vite 完整生产构建 1.11 秒通过（`index-C2fcKyWi.js` 364.15 kB / 120.46 kB gzip，含全部 11 首原唱与 216 条粤语慢读音频），`dist/index.html` 确认 0 注入代码。
+  - 说明：本次未做实时桌面/手机浏览器截图巡检，因当前会话浏览器子代理仅挂载了 `chrome_devtools`（无内置 `webview_browser`），为严格遵守全局浏览器规范未调用外置 Chrome 调试。
+  - 已推送干净构建产物覆盖 `gh-pages`，并校验线上 `https://jasdkc.github.io/cantonese-song-learning/` 返回 HTTP 200、加载最新 `index-C2fcKyWi.js` 且彻底不含 `cross-promo` / `continuous-speak-toggle`。
+- **提交号**：见本条所在 `main` 提交及对应 `gh-pages` 部署提交。
+- **遗留问题与下一步待办**：
+  - **待 Jason 验收**：线上手机端（390px 窄屏）与电脑端实测重构后的顶部绿键连读/连慢放、上下句联动、句间停顿时长切换、以及无遮挡的粤拼姊妹站入口（确认线上旧悬浮胶囊已消失）。
+  - **待 Jason 验收**：此前新版换歌体验与 7 首新歌的实听对齐与慢读听感（详见上条与 `HANDOFF.md`）。
+  - **未开始**：待 Jason 后续补齐更多大热粤语原唱音频继续加歌。

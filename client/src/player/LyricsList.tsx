@@ -13,6 +13,7 @@ interface LyricsListProps {
   flat: FlatLine[];
   activeIndex: number | null;
   speakingLineIndex: number | null;
+  isContinuousSession: boolean;
   /** 本曲内已标记学会的 phraseId 集合。 */
   masteredPhraseIds: ReadonlySet<string>;
   showRomanization: boolean;
@@ -29,6 +30,7 @@ export function LyricsList({
   flat,
   activeIndex,
   speakingLineIndex,
+  isContinuousSession,
   masteredPhraseIds,
   showRomanization,
   registerRow,
@@ -83,16 +85,24 @@ export function LyricsList({
                 >
                   {/* 主体区：时间戳 + 已会小勾 + 歌词拼音，点击原唱跟唱 */}
                   <div
-                    className={`flex min-w-0 flex-1 items-stretch ${
-                      isActive ? "bg-[var(--accent-soft)]" : ""
+                    className={`flex min-w-0 flex-1 items-stretch transition-colors ${
+                      isSpeaking
+                        ? "bg-[var(--green-soft)]/55"
+                        : isActive
+                          ? speakingLineIndex !== null
+                            ? "bg-[var(--accent-soft)]/45"
+                            : "bg-[var(--accent-soft)]"
+                          : ""
                     }`}
                   >
                     <div className="flex w-11 shrink-0 flex-col items-center gap-1 py-2 pl-1">
                       <span
                         className={`jyutping-font text-xs ${
-                          isActive
-                            ? "font-bold text-[var(--accent)]"
-                            : "text-[var(--dim)]"
+                          isSpeaking
+                            ? "font-bold text-[var(--green)]"
+                            : isActive
+                              ? "font-bold text-[var(--accent)]"
+                              : "text-[var(--dim)]"
                         }`}
                       >
                         {fmtTime(line.start)}
@@ -121,10 +131,12 @@ export function LyricsList({
                     >
                       <span
                         className={`lyric-font block text-xl leading-snug ${
-                          isMastered && !isActive ? "text-[var(--dim)]" : ""
-                        } ${isActive ? "font-bold" : ""}`}
+                          isMastered && !isActive && !isSpeaking
+                            ? "text-[var(--dim)]"
+                            : ""
+                        } ${isActive || isSpeaking ? "font-bold" : ""}`}
                       >
-                        {isActive && <span aria-hidden>▶ </span>}
+                        {isActive && !isSpeaking && <span aria-hidden>▶ </span>}
                         {phrase.text}
                       </span>
                       {showRomanization && (
@@ -146,9 +158,9 @@ export function LyricsList({
                           : `${song.languageLabel}慢读`
                       }：${phrase.text}`}
                       aria-pressed={isSpeaking}
-                      className={`flex w-[21%] min-w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-[var(--border)] px-1 py-2 ${
+                      className={`flex w-[21%] min-w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-[var(--border)] px-1 py-2 transition-colors ${
                         isSpeaking
-                          ? "bg-[var(--green)] text-white"
+                          ? "bg-[var(--green)] text-[var(--on-green)]"
                           : "bg-[var(--green-soft)] text-[var(--green)] active:opacity-70"
                       }`}
                     >
@@ -158,10 +170,14 @@ export function LyricsList({
                       <span className="text-xs font-medium leading-none">
                         {song.slowMode === "original-slow"
                           ? isSpeaking
-                            ? "慢放中"
+                            ? isContinuousSession
+                              ? "连慢放"
+                              : "慢放中"
                             : "慢放"
                           : isSpeaking
-                            ? "读音中"
+                            ? isContinuousSession
+                              ? "连读中"
+                              : "读音中"
                             : "读音"}
                       </span>
                     </button>
