@@ -7,6 +7,8 @@
 //   香港粤语合成读音并暂停原唱；闽南语歌没有可靠的合成语音，改把原唱
 //   该句降速慢放、句末自动停（slowMode 由歌曲配置声明，见 songs/types.ts）。
 // - 单句循环打开时，当前句唱完自动跳回句首重复，适合死磕一句。
+// - 连续读音打开时，一句慢读/慢放结束自动接下一句，像原唱一样一直往下读
+//   （句间停顿约 0.35 秒，高亮与滚动随之推进；点正在读的句子或关掉开关即停）。
 //
 // 读音可靠性（电脑端点读音无声的修复）：
 // - 慢读用页面内常驻的 <audio> 元素播放，不再每次点击新建游离的 Audio
@@ -55,6 +57,14 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
   const [speakingLineIndex, setSpeakingLineIndex] = useState<number | null>(null);
   const [speakError, setSpeakError] = useState<string | null>(null);
   const [loopLine, setLoopLine] = useState(false);
+  // 连续读音开关（全局偏好，跨歌保留）：一句读完自动接下一句。
+  const [continuousSpeak, setContinuousSpeakState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("song-continuous-speak") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [offset, setOffset] = useState(0);
   // 合成慢读默认 0.8 倍；原唱慢放默认 0.65 倍（唱的本来就快，降多一点）。
   const [slowRate, setSlowRateState] = useState(
@@ -81,6 +91,10 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
   const slowSegmentEndRef = useRef<number | null>(null);
   const loopRef = useRef(false);
   loopRef.current = loopLine;
+  const continuousRef = useRef(false);
+  continuousRef.current = continuousSpeak;
+  // 连读推进定时器（句间停顿）；取消连读/切歌/卸载时清掉。
+  const advanceTimerRef = useRef<number | null>(null);
   const offsetRef = useRef(0);
   offsetRef.current = offset;
   const onLineFocusRef = useRef(options.onLineFocus);
@@ -106,7 +120,15 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
     [flat],
   );
 
+  const cancelAdvance = useCallback(() => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, []);
+
   const stopSpeaking = useCallback(() => {
+    cancelAdvance();
     ttsRef.current?.pause();
     // 原唱慢放中被打断：恢复原速，免得之后的跟唱也变慢。
     if (slowSegmentEndRef.current !== null) {
@@ -115,7 +137,7 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
     }
     setSpeakingPhraseId(null);
     setSpeakingLineIndex(null);
-  }, []);
+  }, [cancelAdvance]);
 
   /**
    * 慢读/慢放一句。真正在播时再点同一行 = 停止；其余情况（没播、加载中、
@@ -124,13 +146,14 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
    * - slowMode "original-slow"（闽南语歌）：原唱跳到该句降速播放，
    *   句末由播放时钟自动暂停并恢复原速。
    */
-  const speak = useCallback(
-    (line: FlatLine) => {
+  const speakInternal = useCallback(
+    (line: FlatLine, fromAdvance = false) => {
       const { phrase } = line;
       if (song.slowMode === "original-slow") {
         const audio = audioRef.current;
         if (!audio) return;
         if (
+          !fromAdvance &&
           speakingLineRef.current === line.index &&
           slowSegmentEndRef.current !== null &&
           !audio.paused
@@ -150,6 +173,7 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
         slowSegmentEndRef.current = line.end + 0.3;
         setSpeakingPhraseId(phrase.id);
         setSpeakingLineIndex(line.index);
+        if (fromAdvance) onLineFocusRef.current?.(line.index, "advance");
         void audio.play().catch(() => {
           slowSegmentEndRef.current = null;
           audio.playbackRate = 1;
@@ -163,7 +187,12 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
       }
       const el = ttsRef.current;
       if (!el || !phrase.slowAudioUrl) return;
-      if (speakingLineRef.current === line.index && !el.paused && !el.ended) {
+      if (
+        !fromAdvance &&
+        speakingLineRef.current === line.index &&
+        !el.paused &&
+        !el.ended
+      ) {
         stopSpeaking();
         return;
       }
@@ -183,6 +212,10 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
         }
         setSpeakingPhraseId(phrase.id);
         setSpeakingLineIndex(line.index);
+        if (fromAdvance) {
+          setActiveIndex(line.index);
+          onLineFocusRef.current?.(line.index, "advance");
+        }
         el.play().catch(() => {
           // 缓存 blob 播不出来时换直链重试一次；直链也失败就明确提示，
           // 不再静默无声。
@@ -201,6 +234,63 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
     },
     [slowRate, song.slowMode, stopSpeaking],
   );
+
+  /** 连读：一句结束后停顿约 0.35 秒，自动接下一句可读的歌词；到尾停。 */
+  const scheduleAdvance = useCallback(
+    (fromIndex: number) => {
+      if (!continuousRef.current) return false;
+      const next = flat.find(
+        (l) =>
+          l.index > fromIndex &&
+          (song.slowMode === "original-slow" || l.phrase.slowAudioUrl),
+      );
+      if (!next) return false;
+      cancelAdvance();
+      advanceTimerRef.current = window.setTimeout(() => {
+        advanceTimerRef.current = null;
+        if (continuousRef.current) speakInternal(next, true);
+      }, 350);
+      return true;
+    },
+    [cancelAdvance, flat, song.slowMode, speakInternal],
+  );
+  const scheduleAdvanceRef = useRef(scheduleAdvance);
+  scheduleAdvanceRef.current = scheduleAdvance;
+
+  /** 点右侧「读音/慢放」：连读开关开时从这句开始一直往下读。 */
+  const speak = useCallback(
+    (line: FlatLine) => {
+      cancelAdvance();
+      speakInternal(line);
+    },
+    [cancelAdvance, speakInternal],
+  );
+
+  const setContinuousSpeak = useCallback(
+    (on: boolean) => {
+      setContinuousSpeakState(on);
+      continuousRef.current = on;
+      try {
+        localStorage.setItem("song-continuous-speak", on ? "1" : "0");
+      } catch {
+        // 忽略存储失败，开关在本次会话内仍生效。
+      }
+      if (!on) cancelAdvance();
+    },
+    [cancelAdvance],
+  );
+
+  /** 从第一句开始连读（自动打开连读开关）。 */
+  const startContinuousSpeak = useCallback(() => {
+    const first = flat.find(
+      (l) => song.slowMode === "original-slow" || l.phrase.slowAudioUrl,
+    );
+    if (!first) return;
+    setContinuousSpeak(true);
+    cancelAdvance();
+    speakInternal(first);
+    onLineFocusRef.current?.(first.index, "navigate");
+  }, [cancelAdvance, flat, setContinuousSpeak, song.slowMode, speakInternal]);
 
   const setSlowRate = useCallback((rate: number) => {
     setSlowRateState(rate);
@@ -439,8 +529,14 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
         slowSegmentEndRef.current = null;
         audio.pause();
         audio.playbackRate = 1;
-        setSpeakingPhraseId(null);
-        setSpeakingLineIndex(null);
+        const finishedIndex = speakingLineRef.current;
+        if (
+          finishedIndex === null ||
+          !scheduleAdvanceRef.current(finishedIndex)
+        ) {
+          setSpeakingPhraseId(null);
+          setSpeakingLineIndex(null);
+        }
         return;
       }
       if (
@@ -471,6 +567,7 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
   useEffect(() => {
     const slowBlobUrls = slowBlobUrlsRef.current;
     return () => {
+      cancelAdvance();
       ttsRef.current?.pause();
       for (const url of slowBlobUrls.values()) URL.revokeObjectURL(url);
       slowBlobUrls.clear();
@@ -480,7 +577,7 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
       }
       originalSwappedRef.current = false;
     };
-  }, [song]);
+  }, [song, cancelAdvance]);
 
   const activeLine: FlatLine | null =
     activeIndex !== null ? (flat[activeIndex] ?? null) : null;
@@ -501,6 +598,9 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
     retryCache,
     loopLine,
     setLoopLine,
+    continuousSpeak,
+    setContinuousSpeak,
+    startContinuousSpeak,
     offset,
     adjustOffset,
     slowRate,
@@ -531,8 +631,14 @@ export function useSongPlayer(song: SongConfig, options: UseSongPlayerOptions = 
     /** 挂到慢读 <audio> 元素上的事件处理。 */
     ttsHandlers: {
       onEnded: () => {
-        setSpeakingPhraseId(null);
-        setSpeakingLineIndex(null);
+        const finishedIndex = speakingLineRef.current;
+        if (
+          finishedIndex === null ||
+          !scheduleAdvanceRef.current(finishedIndex)
+        ) {
+          setSpeakingPhraseId(null);
+          setSpeakingLineIndex(null);
+        }
       },
       onError: () => {
         if (speakingRef.current) {

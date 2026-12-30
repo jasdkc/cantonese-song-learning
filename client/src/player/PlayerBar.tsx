@@ -47,8 +47,12 @@ export function PlayerBar({
     ? speakError
     : speakingPhraseId
       ? song.slowMode === "original-slow"
-        ? "原唱慢放中…点歌词回到原速跟唱"
-        : `${song.languageLabel}读音中…点歌词回到原唱跟唱`
+        ? player.continuousSpeak
+          ? "原唱连续慢放中…点正在慢放的句子停止"
+          : "原唱慢放中…点歌词回到原速跟唱"
+        : player.continuousSpeak
+          ? `${song.languageLabel}连续读音中…点正在读的句子停止`
+          : `${song.languageLabel}读音中…点歌词回到原唱跟唱`
       : activeLine
         ? `♪ ${activeLine.sectionTitle} · ${activeLine.phrase.text}`
         : isPlaying && currentTime < firstLineStart
@@ -179,6 +183,13 @@ export function PlayerBar({
             </button>
             <button
               type="button"
+              onClick={player.startContinuousSpeak}
+              className="rounded-full bg-[var(--green)] px-4 font-medium text-white"
+            >
+              ▶ 从第一句连{slowWord}
+            </button>
+            <button
+              type="button"
               onClick={player.stopAll}
               className="rounded-full bg-[var(--surface)] px-4"
             >
@@ -192,6 +203,15 @@ export function PlayerBar({
                 className="h-5 w-5 accent-[var(--accent)]"
               />
               单句循环
+            </label>
+            <label className={chipClass}>
+              <input
+                type="checkbox"
+                checked={player.continuousSpeak}
+                onChange={(e) => player.setContinuousSpeak(e.target.checked)}
+                className="h-5 w-5 accent-[var(--accent)]"
+              />
+              连续{slowWord}
             </label>
             <label className={chipClass}>
               <input
