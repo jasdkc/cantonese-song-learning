@@ -7,7 +7,7 @@
     <!-- Empty inline icon: stops the browser fetching /favicon.ico, which
          lives outside the space's routes and fails auth. -->
     <link rel="icon" href="data:," />
-    <title>敢爱敢做粤语学习</title>
+    <title>敢爱敢做粤语学习</title>
     <script type="module" crossorigin src="./assets/index-W-n1VHD6.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-B17N6Ovo.css">
   </head>
@@ -15,5 +15,88 @@
     <div
       data-generated-space-root=""
     ></div>
+    <!-- 2026-12-30 Muse 线上等效注入（源码版在 main: SongPicker 互链 +
+         useSongPlayer/PlayerBar 连续读音；下次完整构建推送 gh-pages 时
+         本注入会被源码版自然替代，勿在源码里重复添加）：
+         1) 右下角「学粤拼」引流 pill -> 粤语拼音发音教学
+         2) 「连读」开关 pill：开启后点任意一句读音，句毕自动接下一句 -->
+    <div id="cross-promo" style="position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end;font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+      <a href="https://jasdkc.github.io/cantonese-jyutping-learning/" title="去「粤语拼音发音教学」先学粤拼拼读" style="display:inline-block;padding:8px 14px;border-radius:999px;background:rgba(20,120,80,.92);color:#fff;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.25)">📖 学粤拼</a>
+      <button id="continuous-speak-toggle" type="button" aria-pressed="false" title="开启后点任意一句读音，会像歌曲一样一直连续往下读；点正在读的句子停止" style="padding:8px 14px;border:none;border-radius:999px;background:rgba(60,60,60,.88);color:#fff;font-size:14px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer">🔁 连读：关</button>
+    </div>
+    <script>
+    (function () {
+      var KEY = "song-continuous-speak";
+      var btn = document.getElementById("continuous-speak-toggle");
+      var enabled = false;
+      try { enabled = localStorage.getItem(KEY) === "1"; } catch (e) {}
+      var suppressAdvance = false;
+      var advanceTimer = null;
+      var lastSpeaking = null;
+
+      function speakButtons() {
+        return Array.prototype.slice.call(
+          document.querySelectorAll('button[aria-label*="慢读："], button[aria-label*="原唱慢放："]')
+        );
+      }
+      function render() {
+        btn.textContent = enabled ? "🔁 连读：开" : "🔁 连读：关";
+        btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+        btn.style.background = enabled ? "rgba(20,120,80,.95)" : "rgba(60,60,60,.88)";
+      }
+      function cancelAdvance() {
+        if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+      }
+      btn.addEventListener("click", function () {
+        enabled = !enabled;
+        try { localStorage.setItem(KEY, enabled ? "1" : "0"); } catch (e) {}
+        if (!enabled) cancelAdvance();
+        render();
+      });
+      render();
+
+      // 用户点正在读的句子 = 停止，不要自动接下一句；
+      // 点歌词跟唱也取消待推进。
+      document.addEventListener("click", function (e) {
+        var t = e.target.closest ? e.target.closest("button") : null;
+        if (!t) return;
+        var label = t.getAttribute("aria-label") || "";
+        if ((label.indexOf("慢读：") >= 0 || label.indexOf("原唱慢放：") >= 0) &&
+            t.getAttribute("aria-pressed") === "true") {
+          suppressAdvance = true;
+          cancelAdvance();
+        }
+        if (label.indexOf("跟唱跳转：") === 0) cancelAdvance();
+      }, true);
+
+      // 监听读音按钮 aria-pressed：某句由 true 变 false 且连读开着，
+      // 停顿约 0.35 秒自动点下一句并滚动到它。
+      var observer = new MutationObserver(function () {
+        var speaking = null;
+        var btns = speakButtons();
+        for (var i = 0; i < btns.length; i++) {
+          if (btns[i].getAttribute("aria-pressed") === "true") { speaking = btns[i]; break; }
+        }
+        if (speaking) { lastSpeaking = speaking; return; }
+        if (!enabled || !lastSpeaking) return;
+        var finished = lastSpeaking;
+        lastSpeaking = null;
+        if (suppressAdvance) { suppressAdvance = false; return; }
+        var idx = btns.indexOf(finished);
+        var next = idx >= 0 ? btns[idx + 1] : null;
+        if (!next) return;
+        cancelAdvance();
+        advanceTimer = setTimeout(function () {
+          advanceTimer = null;
+          if (!enabled) return;
+          next.scrollIntoView({ block: "center", behavior: "smooth" });
+          next.click();
+        }, 350);
+      });
+      observer.observe(document.body, {
+        subtree: true, attributes: true, attributeFilter: ["aria-pressed"]
+      });
+    })();
+    </script>
   </body>
 </html>
